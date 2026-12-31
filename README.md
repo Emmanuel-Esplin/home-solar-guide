@@ -14,7 +14,7 @@ An interactive 3D guide to home solar in South Africa: how it works, how it conn
 - **Follow the wiring** from the roof to the plugs, with live volts and amps
 - **Work out your load** and get a starting system for it
 - **Take away the sun or the grid** and see how long the battery lasts
-- **Look inside a solar geyser** and see what the backup element does on cloudy days
+- **Look inside a solar geyser** and see what the backup element and a geyser blanket do on cloudy days
 
 It is a learning tool, not a design. Have a registered electrician design and certify a real system.
 

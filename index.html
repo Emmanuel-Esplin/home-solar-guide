@@ -178,6 +178,7 @@
       <label>Collector<select id="gcollector"><option value="flat">Flat plate</option><option value="tubes">Evacuated tubes</option></select></label>
       <div class="pair"><label>Tank<select id="gtank"><option value="100">100 litres</option><option value="150">150 litres</option><option value="200">200 litres</option><option value="300">300 litres</option></select></label><label>People<select id="gpeople"></select></label></div>
       <label class="slide">Thermostat <output id="gsetOut"></output><input type="range" id="gset" min="50" max="65" step="1"></label>
+      <label class="check"><input type="checkbox" id="gblanket"> Geyser blanket on the tank</label>
       <label class="check"><input type="checkbox" id="gcut"> Power cut all day</label>
       <dl class="mini" id="gnums"></dl>
     </form>
@@ -190,13 +191,14 @@
       <div><h3>If the sun doesn’t come out</h3>
         <ol class="plain">
           <li><strong>The pump stops.</strong> Its controller sees that the collector is cooler than the tank. This, and a non-return valve, keep the roof from cooling your hot water.</li>
-          <li><strong>The tank coasts.</strong> Insulation holds the heat, so you usually still have warm water that evening. Each shower brings in cold water and the tank cools.</li>
+          <li><strong>The tank coasts.</strong> Insulation and a geyser blanket slow the heat loss, so you usually still have warm water that evening. Each shower brings in cold water and the tank cools.</li>
           <li><strong>The element takes over.</strong> It heats the water like a normal geyser, using about 3 kW. That power comes from the grid, unless your solar system has some to spare.</li>
           <li><strong>With no sun and no power, the water goes cold.</strong> Expect this after about a day of normal use.</li>
         </ol>
       </div>
     </div>
-    <div class="compare">
+    <div class="compare two">
+      <div><h3>Wrap the tank in a geyser blanket</h3><p>A tank loses heat all day and night, even when nobody uses water. A blanket traps that heat for longer, so more of the sun’s work lasts until morning and the element runs less. It cuts the loss by about a fifth, and older tanks gain the most. Lag the hot and cold pipes next to the tank too. Leave the thermostat cover and safety valves uncovered, and use a weatherproof blanket on an outdoor tank.</p></div>
       <div><h3>Keep it at 60 °C</h3><p>Legionella bacteria grow in lukewarm water and die quickly at 60 °C. Let the tank reach 60 °C regularly, even if you save power on other days, and fit a tempering valve so taps don’t scald.</p></div>
       <div><h3>Watch for frost</h3><p>In places like Johannesburg and Bloemfontein, water in the collector can freeze and burst it. Choose an indirect system, which circulates antifreeze through the roof.</p></div>
       <div><h3>Solar geyser or more panels?</h3><p>A collector turns more of the light into heat than a panel of the same size. Panels can also heat water, through an ordinary geyser on a midday timer, and power other things when the tank is hot.</p></div>

@@ -122,3 +122,12 @@ test('winter hot water leads to a bigger suggested system than summer', () => {
   assert.ok(kwh(5) > kwh(11));
   assert.ok(S.recommend(c, kwh(5)).kwp > S.recommend(c, kwh(11)).kwp);
 });
+
+test('a geyser blanket keeps the water hotter and saves about a fifth of the loss', () => {
+  const g = { type: 'solar', collector: 'flat', tank: 150, people: 1, set: 60, backup: 'off' };
+  const clim = dayClimate(jhb, 5, 'overcast'), bare = S.geyserDay({ ...g, people: 0 }, clim, 60), wrapped = S.geyserDay({ ...g, people: 0, blanket: true }, clim, 60);
+  assert.ok(wrapped.end > bare.end + 1);
+  near(wrapped.lossKwh / bare.lossKwh, 0.81, 0.03);
+  const e = b => S.geyserRun({ ...g, type: 'electric', people: 3, backup: 'always', blanket: b }, jhb, 5, ['average', 'average'])[1].elementKwh;
+  assert.ok(e(true) <= e(false));
+});

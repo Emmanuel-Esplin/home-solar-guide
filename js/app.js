@@ -14,7 +14,7 @@ const PLAY = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 
 /* ---------- State ---------- */
 const defaults = () => ({
   city: 'jhb', month: new Date().getMonth(), panel: 'cs6r410', panels: 14, inverter: 's5', battery: 'w53', batteries: 2, reserve: 30, water: 'solar',
-  geyser: { collector: 'flat', tank: 150, people: 3, set: 60, backup: 'timer' },
+  geyser: { collector: 'flat', tank: 150, people: 3, set: 60, backup: 'timer', blanket: true },
   apps: APPLIANCES.map(a => ({ id: a.id, qty: a.qty, w: a.w, hours: Math.round(slotsFor(a).reduce((x, y) => x + y, 0) * DT * 100) / 100, essential: a.essential })),
 });
 const num = (v, lo, hi, d) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
@@ -29,7 +29,7 @@ function load() {
     city: pick(s.city, ids(CITIES), d.city), month: d.month, panel: pick(s.panel, ids(PANELS), d.panel), panels: Math.round(num(s.panels, 4, 30, d.panels)),
     inverter: pick(s.inverter, ids(INVERTERS), d.inverter), battery: pick(s.battery, ids(BATTERIES), d.battery), batteries: Math.round(num(s.batteries, 1, 6, d.batteries)),
     reserve: num(s.reserve, 10, 80, d.reserve), water: pick(s.water, ['solar', 'electric', 'gas'], d.water),
-    geyser: { collector: pick(g.collector, ['flat', 'tubes'], 'flat'), tank: pick(g.tank, [100, 150, 200, 300], 150), people: Math.round(num(g.people, 1, 8, 3)), set: num(g.set, 50, 65, 60), backup: pick(g.backup, ['timer', 'always', 'off'], 'timer') },
+    geyser: { collector: pick(g.collector, ['flat', 'tubes'], 'flat'), tank: pick(g.tank, [100, 150, 200, 300], 150), people: Math.round(num(g.people, 1, 8, 3)), set: num(g.set, 50, 65, 60), backup: pick(g.backup, ['timer', 'always', 'off'], 'timer'), blanket: typeof g.blanket === 'boolean' ? g.blanket : true },
     apps: d.apps.map(a => { const o = Array.isArray(s.apps) ? s.apps.find(x => x?.id === a.id) ?? {} : {}; return { id: a.id, qty: Math.round(num(o.qty, 0, 99, a.qty)), w: num(o.w, 0, 20000, a.w), hours: num(o.hours, 0, 24, a.hours), essential: typeof o.essential === 'boolean' ? o.essential : a.essential }; }),
   };
 }
@@ -49,13 +49,14 @@ fill($('batteries'), [1, 2, 3, 4, 5, 6].map(n => [n, n]));
 fill($('city'), CITIES.map(c => [c.id, c.name])); fill($('month'), MONTHS.map((m, i) => [i, m]));
 fill($('gpeople'), [1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n]));
 
-function bind(id, get, set, event = 'change') { const e = $(id); e.addEventListener(event, () => { set(e.type === 'checkbox' ? e.checked : e.value); refresh(); }); binds.push(() => { e.value = get(); }); }
+function bind(id, get, set, event = 'change') { const e = $(id); e.addEventListener(event, () => { set(e.type === 'checkbox' ? e.checked : e.value); refresh(); }); binds.push(() => { if (e.type === 'checkbox') e.checked = get(); else e.value = get(); }); }
 const binds = [];
 for (const k of ['panel', 'inverter', 'battery', 'city', 'water']) bind(k, () => cfg[k], v => { cfg[k] = v; });
 bind('month', () => cfg.month, v => { cfg.month = +v; }); bind('batteries', () => cfg.batteries, v => { cfg.batteries = +v; });
 bind('panels', () => cfg.panels, v => { cfg.panels = +v; }, 'input'); bind('reserve', () => cfg.reserve, v => { cfg.reserve = +v; }, 'input');
 bind('gbackup', () => cfg.geyser.backup, v => { cfg.geyser.backup = v; }); bind('gcollector', () => cfg.geyser.collector, v => { cfg.geyser.collector = v; });
 bind('gtank', () => cfg.geyser.tank, v => { cfg.geyser.tank = +v; }); bind('gpeople', () => cfg.geyser.people, v => { cfg.geyser.people = +v; });
+bind('gblanket', () => cfg.geyser.blanket, v => { cfg.geyser.blanket = v; });
 bind('gset', () => cfg.geyser.set, v => { cfg.geyser.set = +v; }, 'input');
 $('gweather').addEventListener('change', () => refresh()); $('gcut').addEventListener('change', () => refresh());
 for (const f of ['build', 'gform']) $(f).addEventListener('submit', e => e.preventDefault());
@@ -308,9 +309,10 @@ function drawGeyser() {
   const w = $('gweather').value, days = w === 'third' ? ['overcast', 'overcast', 'overcast'] : [w], g = { ...cfg.geyser, type: 'solar' }, on = $('gcut').checked ? () => false : () => true;
   gday = geyserRun(g, sys.city, cfg.month, days, on).at(-1); gclim = dayClimate(sys.city, cfg.month, days.at(-1));
   const plain = geyserRun({ ...g, type: 'electric', backup: 'always' }, sys.city, cfg.month, days).at(-1);
-  geyser3?.configure({ collector: g.collector });
+  const swap = geyserRun({ ...g, blanket: !g.blanket }, sys.city, cfg.month, days, on).at(-1);
+  geyser3?.configure({ collector: g.collector, blanket: g.blanket });
   const dl = $('gnums'); dl.replaceChildren(); const line = (a, b) => dl.append(make('dt', { textContent: a }), make('dd', { textContent: b }));
-  line('Heat from the sun today', kwh(gday.solarKwh)); line('Electricity used today', kwh(gday.elementKwh)); line('An electric geyser would use', kwh(plain.elementKwh)); line('Coolest and hottest', `${Math.round(gday.low)} °C and ${Math.round(gday.high)} °C`);
+  line('Heat from the sun today', kwh(gday.solarKwh)); line('Electricity used today', kwh(gday.elementKwh)); line('An electric geyser would use', kwh(plain.elementKwh)); line('Heat lost through the tank', kwh(gday.lossKwh)); line(g.blanket ? 'Without the blanket' : 'With a blanket', kwh(swap.lossKwh)); line('Coolest and hottest', `${Math.round(gday.low)} °C and ${Math.round(gday.high)} °C`);
   gChart = timeChart($('gchart'), {
     panels: [{ title: 'Tank (°C)', h: 170, min: 0, max: 80, ticks: [0, 20, 40, 60, 80], refs: [{ y: 60, name: 'Kills Legionella: 60 °C' }, { y: 40, name: 'Shower: 40 °C' }], lines: [{ name: 'Tank temperature', color: C.house, data: gday.temp }] }],
     strips: [{ name: 'Sun heating (pump on)', color: C.solar, on: i => gday.solar[i] > 0 }, { name: 'Element on', color: C.grid, on: i => gday.element[i] > 0 }],
@@ -328,7 +330,7 @@ function ghud() {
 }
 const G = {
   collector: ['Collector', 'A dark surface under glass absorbs sunlight and passes the heat to liquid in thin pipes. Flat plates are tough and simple. Evacuated tubes lose less heat, so they do better in cold or hazy weather, but cost more and overheat more easily.'],
-  tank: ['Tank', 'An insulated cylinder. Hot water rises, so the hottest water sits at the top, where your taps draw from. Cold water enters at the bottom. The colours show this.'],
+  tank: ['Tank', 'An insulated cylinder. Hot water rises, so the hottest water sits at the top, where your taps draw from. Cold water enters at the bottom. The colours show this. The pink padded layer round it is a geyser blanket, which slows the loss of heat through the tank wall.'],
   pump: ['Pump and controller', 'The controller compares the collector with the tank and runs the pump only when the roof is hotter. Some systems have no pump: the tank sits above the collector and hot liquid rises by itself (thermosiphon).'],
   element: ['Electric element', 'The same kind of element as in an ordinary geyser. A thermostat stops it at the set temperature. A timer that waits until late afternoon gives the sun first chance to heat the water.'],
 };
@@ -379,7 +381,7 @@ function notes() {
     make('ul', { className: 'plain' },
       li(`A north-facing roof at 26° with no shade, and ${a.pvLoss * 100}\u00a0% lost to dust, wiring and mismatch.`), li(`${a.toAC * 100}\u00a0% efficiency from DC to AC, and ${a.battery * 100}\u00a0% each way through the battery.`),
       li(`Heavy cloud lets ${a.overcast * 100}\u00a0% of clear-sky light through. Clouds on an average day are invented, but the day’s total matches the monthly average.`), li(`The inverter uses ${a.idleBase} W plus ${a.idleShare * 100}\u00a0% of its rating.`),
-      li(`Each person uses ${a.showerPerPerson} litres of 40 °C water a day, cold water arrives at ${a.waterIn} °C, and the element is ${a.elementW / 1000} kW.`), li('Appliance wattages are typical values. Yours will differ.'), li('Spare solar power is not sold to the grid.')));
+      li(`Each person uses ${a.showerPerPerson} litres of 40 °C water a day, cold water arrives at ${a.waterIn} °C, and the element is ${a.elementW / 1000} kW.`), li(`A geyser blanket stops ${a.blanket * 100} % of the tank’s heat loss. Studies of electric geysers measured about 18 to 22 %; a new, well-insulated tank gains less.`), li('Appliance wattages are typical values. Yours will differ.'), li('Spare solar power is not sold to the grid.')));
 }
 
 /* ---------- Start ---------- */

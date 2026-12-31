@@ -82,6 +82,7 @@ export const ASSUME = {
   hotCell: 70,         // °C, for the lowest string voltage
   dayNight: 6,         // °C above and below the monthly mean
   geyserUA: 1.3,       // W/K for a 150-litre tank, about 1.4 kWh a day
+  blanket: 0.20,       // share of the tank's heat loss that a geyser blanket stops
   waterIn: 17,         // °C cold supply
   showerPerPerson: 45, // litres a day at 40 °C
   elementW: 3000,
@@ -100,5 +101,7 @@ export const SOURCES = [
   ['NASA POWER climate averages', 'https://power.larc.nasa.gov/'],
   ['City of Cape Town rules for home generation (SSEG)', 'https://resource.capetown.gov.za/documentcentre/Documents/Procedures,%20guidelines%20and%20regulations/Requirements%20for%20Small-Scale%20Embedded%20Generation.pdf'],
   ['Eskom hot water factsheet', 'https://www.eskom.co.za/eas/wp-content/uploads/2023/08/Hot-Water-management-Factsheet-FINAL.pdf'],
+  ['Study of geyser blankets and standing losses', 'https://www.emerald.com/insight/content/doi/10.1108/JEDT-06-2017-0055/full/html'],
+  ['CPUT research on insulating geysers', 'https://digitalknowledge.cput.ac.za/handle/11189/3457'],
   ['Stellenbosch University on Legionella in geysers', 'https://scholar.sun.ac.za/handle/10019.1/105286'],
 ];

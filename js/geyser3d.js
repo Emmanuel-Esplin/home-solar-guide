@@ -25,8 +25,10 @@ export function createGeyser(host, els, onPick) {
   const roof = new T.Group(); roof.position.set(-3.1, 1.75, -0.2); roof.rotation.x = 0.72; scene.add(roof);
   roof.add(box(3.4, 0.16, 3.6, '#8a4b3a')); for (let i = -3; i <= 3; i++) roof.add(box(3.4, 0.05, 0.05, '#743b2d', 0, 0.09, i * 0.5));
   scene.add(rod([-4.5, 0, -1.2], [-4.5, 2.7, -1.2], 0.08, '#8d7862'), rod([-1.7, 0, -1.2], [-1.7, 2.7, -1.2], 0.08, '#8d7862'));
+  const wrap = new T.Group();
   let coll = null, collMat = null;
-  function configure({ collector }) {
+  function configure({ collector, blanket }) {
+    wrap.visible = blanket;
     if (coll) dispose(coll);
     coll = new T.Group(); coll.userData.part = 'collector'; coll.position.y = 0.2; roof.add(coll);
     collMat = mat('#141a22', { roughness: 0.2, emissive: '#ff5a1f', emissiveIntensity: 0 });
@@ -46,6 +48,14 @@ export function createGeyser(host, els, onPick) {
   const shell = half(R + 0.17, mat('#eef1f2', { side: T.DoubleSide })), foam = half(R + 0.02, mat('#f0d99b', { side: T.DoubleSide })); shell.castShadow = true;
   for (const m of [shell, foam]) { m.rotation.set(Math.PI * 1.5, 0, Math.PI / 2, 'XYZ'); tank.add(m); }
   for (const x of [-L / 2, L / 2]) { const c = new T.Mesh(new T.CylinderGeometry(R + 0.17, R + 0.17, 0.06, 48), mat('#dfe5e7')); c.rotation.z = Math.PI / 2; c.position.x = x; tank.add(c); }
+  // Geyser blanket: a foil-faced quilt round the tank, with lagging on the pipes beside it
+  const foil = mat('#cfd6da', { side: T.DoubleSide, metalness: 0.55, roughness: 0.38 }), quilt = mat('#f2b9c0', { side: T.DoubleSide, roughness: 1 }), THICK = R + 0.36;
+  const cover = half(THICK, foil); cover.rotation.set(Math.PI * 1.5, 0, Math.PI / 2, 'XYZ'); cover.castShadow = true; wrap.add(cover);
+  for (const x of [-L / 2, L / 2]) { const e = new T.Mesh(new T.RingGeometry(R + 0.17, THICK, 40, 1, -Math.PI / 2, Math.PI), quilt); e.rotation.y = Math.PI / 2; e.position.x = x; wrap.add(e); }
+  for (const s of [1, -1]) wrap.add(box(L, 0.19, 0.03, quilt, 0, s * (R + 0.265), 0));
+  for (const x of [-1, 0, 1]) { const b = new T.Mesh(new T.TorusGeometry(THICK + 0.01, 0.03, 8, 40, Math.PI), mat('#41545c')); b.rotation.set(0, Math.PI / 2, 0); b.rotation.z = -Math.PI / 2; b.position.x = x; wrap.add(b); }
+  wrap.add(rod([-2.75, 0.5, 0], [-1.72, 0.5, 0], 0.15, '#41545c'), rod([-2.35, -0.7, 0], [-1.72, -0.7, 0], 0.15, '#41545c'), rod([1.66, 0.7, 0], [2.5, 0.7, 0], 0.15, '#41545c'));
+  tank.add(wrap);
   const wg = new T.CylinderGeometry(R, R, L - 0.08, 48, 1); wg.rotateZ(Math.PI / 2);
   wg.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(wg.attributes.position.count * 3), 3));
   const water = new T.Mesh(wg, new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.72, roughness: 0.12, depthWrite: false })); tank.add(water);
@@ -71,7 +81,7 @@ export function createGeyser(host, els, onPick) {
   cloud.position.set(-2.9, 4.35, 0.2); scene.add(sun, cloud);
   const N = 22, rays = new T.InstancedMesh(new T.BoxGeometry(0.03, 0.42, 0.03), new T.MeshBasicMaterial({ color: '#ffbf3a', transparent: true, opacity: 0.9 }), N); rays.frustumCulled = false; scene.add(rays);
 
-  const lab = { collector: st.label(els.collector, [-3.4, 0.35, 1.5]), tank: st.label(els.tank, [2.6, 4.35, 0]), pump: st.label(els.pump, [0.1, 0.72, 1.3]), element: st.label(els.element, [2.7, 1.25, 0.9]) };
+  const lab = { collector: st.label(els.collector, [-3.4, 0.35, 1.5]), tank: st.label(els.tank, [2.6, 4.5, 0]), pump: st.label(els.pump, [0.1, 0.72, 1.3]), element: st.label(els.element, [2.7, 1.25, 0.9]) };
   let s = null, time = 0;
   const c = new T.Color(), a = new T.Vector3(), b = new T.Vector3(), q = new T.Quaternion(), m4 = new T.Matrix4(), one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0);
   let painted = null;

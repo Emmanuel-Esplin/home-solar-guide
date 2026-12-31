@@ -118,11 +118,11 @@ export function loadSummary(c, waterKwh = 0) {
 /* ---------- Geyser ---------- */
 
 const DRAWS = [[6, 1, 0.45], [19, 1.5, 0.45], [12.5, 0.5, 0.10]]; // [start, hours, share of the day's water]
-/** g: {type: 'electric'|'solar', collector, tank, people, set, backup: 'timer'|'always'|'off'} */
+/** g: {type: 'electric'|'solar', collector, tank, people, set, backup: 'timer'|'always'|'off', blanket: bool} */
 export function geyserDay(g, clim, T0, gridOn = () => true) {
-  const C = g.tank * 4186 / 3600, UA = ASSUME.geyserUA * (g.tank / 150) ** 0.67; // Wh/K, W/K
+  const C = g.tank * 4186 / 3600, UA = ASSUME.geyserUA * (g.tank / 150) ** 0.67 * (g.blanket ? 1 - ASSUME.blanket : 1); // Wh/K, W/K
   const area = g.tank / 100 * 1.35, col = COLLECTORS[g.collector] ?? COLLECTORS.flat;
-  const o = { temp: new Float64Array(SLOTS), solar: new Float64Array(SLOTS), element: new Float64Array(SLOTS), draw: new Float64Array(SLOTS), collector: new Float64Array(SLOTS) };
+  const o = { temp: new Float64Array(SLOTS), solar: new Float64Array(SLOTS), element: new Float64Array(SLOTS), draw: new Float64Array(SLOTS), loss: new Float64Array(SLOTS), collector: new Float64Array(SLOTS) };
   let T = T0, heating = false;
   for (let i = 0; i < SLOTS; i++) {
     const h = (i + 0.5) * DT, G = clim.poa[i], Ta = clim.temp[i];
@@ -142,10 +142,11 @@ export function geyserDay(g, clim, T0, gridOn = () => true) {
       const mixed = g.people * ASSUME.showerPerPerson * share / n; // litres an hour at 40 °C
       draw += mixed * 4186 / 3600 * (Math.min(40, T) - ASSUME.waterIn);
     }
+    o.loss[i] = UA * (T - Ta);
     T += (gain + el - Math.max(0, draw) - UA * (T - Ta)) * DT / C;
     o.temp[i] = T; o.solar[i] = gain; o.element[i] = el; o.draw[i] = Math.max(0, draw);
   }
-  return { ...o, end: T, solarKwh: sum(o.solar) * DT / 1000, elementKwh: sum(o.element) * DT / 1000, low: Math.min(...o.temp), high: Math.max(...o.temp) };
+  return { ...o, end: T, solarKwh: sum(o.solar) * DT / 1000, elementKwh: sum(o.element) * DT / 1000, lossKwh: sum(o.loss) * DT / 1000, low: Math.min(...o.temp), high: Math.max(...o.temp) };
 }
 export function geyserRun(g, city, month, days, gridOn) {
   let T = g.set, res = [];
