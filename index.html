@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Home solar guide: see how solar runs a house</title>
+<meta name="description" content="An interactive 3D guide to home solar in South Africa. Choose Sunsynk inverters and batteries and Canadian Solar panels, work out your load, and see what happens when there is no sun.">
+<meta name="theme-color" content="#0e2430">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..750&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#home">Skip to the simulator</a>
+<header class="top">
+  <a class="brand" href="#home">Home solar guide</a>
+  <nav aria-label="Main"><a href="#home">Simulator</a><a href="#current">DC and AC</a><a href="#wiring">Wiring</a><a href="#load">Your load</a><a href="#nosun">No sun</a><a href="#geyser">Solar geyser</a><a href="#safety">Safety</a></nav>
+</header>
+<main>
+
+<section id="home" class="sim">
+  <div class="intro">
+    <h1>See how solar runs a house</h1>
+    <p>Change the equipment, the weather or an appliance, and watch where the electricity goes.</p>
+  </div>
+  <div class="workbench">
+    <div class="viewer">
+      <div class="scene" id="house">
+        <button type="button" class="tag solar" data-part="panels" id="tSolar"><b>Panels</b><span></span></button>
+        <button type="button" class="tag house" data-part="house" id="tHouse"><b>House</b><span></span></button>
+        <button type="button" class="tag" data-part="inverter" id="tInverter"><b>Inverter</b><span></span></button>
+        <button type="button" class="tag battery" data-part="battery" id="tBattery"><b>Battery</b><span></span></button>
+        <button type="button" class="tag grid" data-part="grid" id="tGrid"><b>Grid</b><span></span></button>
+        <button type="button" class="tag" data-part="water" id="tWater"><b>Solar geyser</b><span></span></button>
+        <p class="fallback">Your browser can’t show the 3D view. The controls, numbers and charts still work.</p>
+      </div>
+      <div class="clock">
+        <button type="button" class="round" id="play" aria-label="Play"></button>
+        <output id="time" for="hour"></output>
+        <input type="range" id="hour" min="0" max="23.95" step="0.05" aria-label="Time of day">
+      </div>
+    </div>
+    <form class="panel" id="build" aria-label="Your system">
+      <h2>Your system</h2>
+      <label>Solar panels<select id="panel"></select></label>
+      <label class="slide">Number of panels <output id="panelsOut"></output><input type="range" id="panels" min="4" max="30" step="1"></label>
+      <label>Inverter<select id="inverter"></select></label>
+      <div class="pair"><label>Battery<select id="battery"></select></label><label>How many<select id="batteries"></select></label></div>
+      <label class="slide">Battery kept for power cuts <output id="reserveOut"></output><input type="range" id="reserve" min="10" max="80" step="5"></label>
+      <label>Hot water<select id="water"><option value="solar">Solar geyser with electric backup</option><option value="electric">Electric geyser</option><option value="gas">Gas, no electricity</option></select></label>
+      <div class="pair"><label>Place<select id="city"></select></label><label>Month<select id="month"></select></label></div>
+      <p class="verdict" id="verdict"></p>
+    </form>
+  </div>
+
+  <div class="under">
+    <p class="status" id="status"></p>
+    <div class="switches">
+      <div class="seg" id="weather" role="group" aria-label="Weather"></div>
+      <div class="seg" id="gridmode" role="group" aria-label="Grid supply"></div>
+    </div>
+    <dl class="meters">
+      <div class="solar"><dt>Solar now</dt><dd id="mSolar"></dd><small id="mSolarDay"></small></div>
+      <div class="house"><dt>House now</dt><dd id="mHouse"></dd><small id="mHouseDay"></small></div>
+      <div class="battery"><dt>Battery</dt><dd id="mBattery"></dd><small id="mBatteryDay"></small></div>
+      <div class="grid"><dt>Grid now</dt><dd id="mGrid"></dd><small id="mGridDay"></small></div>
+    </dl>
+    <h2 class="h3">Switch something on</h2>
+    <p class="hint">Appliances follow a normal day. Tap one to switch it on or off at the time shown.</p>
+    <div class="chips" id="chips"></div>
+    <div class="part" id="part" hidden></div>
+    <div class="cols">
+      <div>
+        <h2 class="h3">The whole day</h2>
+        <div id="daychart" class="chart"></div>
+        <details><summary>Show the numbers as a table</summary><div id="daytable" class="scroll"></div></details>
+      </div>
+      <div>
+        <h2 class="h3">Does this equipment fit together?</h2>
+        <ul class="checks" id="checks"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="current" class="dark">
+  <div class="wrap">
+    <h2>DC flows one way. AC swings back and forth.</h2>
+    <p>Panels and batteries work with direct current (DC). Your plugs and the grid use alternating current (AC). The inverter sits between them and converts one to the other.</p>
+    <div class="seg" id="views" role="group" aria-label="Look at"></div>
+  </div>
+  <div class="scene wide" id="wire">
+    <span class="tag note" id="lDc">DC voltage: steady</span><span class="tag note" id="lInv">Inverter</span><span class="tag note" id="lAc">AC voltage: swinging</span>
+    <p class="fallback">Your browser can’t show the 3D view. The text below explains the same steps.</p>
+  </div>
+  <div class="wrap">
+    <p class="lead" id="wiretext" aria-live="polite"></p>
+    <div class="switches">
+      <label class="slide">Slowed down <output id="slowOut"></output><input type="range" id="slow" min="50" max="400" step="50" value="100"></label>
+      <label class="check"><input type="checkbox" id="sunon" checked> Sun on the panel</label>
+    </div>
+    <div class="compare">
+      <div><h3>DC, direct current</h3><p>Electrons drift in one direction and the voltage stays steady. Panels, batteries, phones and laptops all run on DC inside. A string of panels can carry several hundred volts, so it needs DC-rated switches: a DC arc doesn’t put itself out.</p></div>
+      <div><h3>AC, alternating current</h3><p>The voltage swings from positive to negative and back 50 times a second, so electrons only shake in place. South African homes get 230 V AC. The swing is why a transformer can raise and lower the voltage for the grid.</p></div>
+      <div><h3>The inverter</h3><p>Fast electronic switches chop DC into pulses and smooth them into a 230 V wave that matches the grid. A hybrid inverter also works in reverse, turning grid AC into DC to charge the battery.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="wiring">
+  <div class="wrap">
+    <h2>How solar connects to your house</h2>
+    <p>Follow the power from the roof to your plugs. The values match the time and system in the simulator. Choose a box to see what it does.</p>
+    <div class="wiring"><div class="scroll" tabindex="0" role="region" aria-label="Wiring diagram"><svg id="diagram" viewBox="0 0 960 430" role="group" aria-label="Solar wiring diagram"></svg></div>
+    <div class="step" id="step" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section id="load" class="tint">
+  <div class="wrap">
+    <h2>Work out your load</h2>
+    <p>Set what you own and how long it runs each day. Check the label on each appliance for its real wattage. These changes also drive the simulator.</p>
+    <div class="loadgrid">
+      <div class="apps" id="apps"></div>
+      <aside class="panel result" id="result" aria-label="Your load"></aside>
+    </div>
+  </div>
+</section>
+
+<section id="nosun">
+  <div class="wrap">
+    <h2>What happens when there is no sun?</h2>
+    <p>Panels make nothing at night and only a little under heavy cloud. A hybrid inverter then uses the battery first, down to the reserve you set, and draws the rest from the grid. If the grid is off too, the battery runs the backed-up circuits until it is empty.</p>
+    <div class="switches"><div class="seg" id="spell" role="group" aria-label="Weather over several days"></div><div class="seg" id="spellgrid" role="group" aria-label="Grid supply over several days"></div></div>
+    <p class="status" id="spelltext" aria-live="polite"></p>
+    <div id="spellchart" class="chart"></div>
+    <div class="cols even">
+      <div class="panel">
+        <h3>How long will a full battery last?</h3>
+        <label class="slide">Appliances using <output id="drainOut"></output><input type="range" id="drain" min="100" max="5000" step="50" value="600"></label>
+        <p class="big" id="drainHours"></p><p id="drainText"></p>
+      </div>
+      <div>
+        <h3>Making the battery last</h3>
+        <ul class="plain">
+          <li>Keep heating off the battery: geyser, oven, heater and dryer. One hour of a 3 kW geyser uses as much as a fridge uses in about 2½ days.</li>
+          <li>Run the washing machine and pool pump around midday, when the panels have power to spare.</li>
+          <li>Set a higher reserve in winter or when power cuts are likely.</li>
+          <li>For life without a grid, plan for several dull days and a generator. Extra panels help more than extra batteries, because an empty battery needs sun to refill.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="geyser" class="tint">
+  <div class="wrap">
+    <h2>How a solar geyser works</h2>
+    <p>A solar geyser makes hot water, not electricity. The collector on the roof heats liquid directly, a pump carries that heat to the tank, and an electric element takes over when the sun can’t keep up.</p>
+  </div>
+  <div class="geysergrid">
+    <div class="viewer">
+      <div class="scene" id="gscene">
+        <button type="button" class="tag" data-g="collector" id="gCollector"><b>Collector</b><span></span></button>
+        <button type="button" class="tag" data-g="tank" id="gTank"><b>Tank</b><span></span></button>
+        <button type="button" class="tag" data-g="pump" id="gPump"><b>Pump</b><span></span></button>
+        <button type="button" class="tag" data-g="element" id="gElement"><b>Electric element</b><span></span></button>
+        <p class="fallback">Your browser can’t show the 3D view. The controls, numbers and chart still work.</p>
+      </div>
+      <div class="clock"><button type="button" class="round" id="gplay" aria-label="Play"></button><output id="gtime" for="ghour"></output><input type="range" id="ghour" min="0" max="23.95" step="0.05" value="11" aria-label="Time of day for the geyser"></div>
+    </div>
+    <form class="panel" id="gform" aria-label="Your solar geyser">
+      <label>Weather<select id="gweather"><option value="clear">Clear sky</option><option value="average">Average day</option><option value="overcast">Heavy cloud</option><option value="third">Third cloudy day in a row</option></select></label>
+      <label>Backup element<select id="gbackup"><option value="timer">On a timer: 04:00–06:00 and 16:30–18:30</option><option value="always">Always ready, thermostat only</option><option value="off">Switched off</option></select></label>
+      <label>Collector<select id="gcollector"><option value="flat">Flat plate</option><option value="tubes">Evacuated tubes</option></select></label>
+      <div class="pair"><label>Tank<select id="gtank"><option value="100">100 litres</option><option value="150">150 litres</option><option value="200">200 litres</option><option value="300">300 litres</option></select></label><label>People<select id="gpeople"></select></label></div>
+      <label class="slide">Thermostat <output id="gsetOut"></output><input type="range" id="gset" min="50" max="65" step="1"></label>
+      <label class="check"><input type="checkbox" id="gcut"> Power cut all day</label>
+      <dl class="mini" id="gnums"></dl>
+    </form>
+  </div>
+  <div class="wrap">
+    <p class="status" id="gtext"></p>
+    <div class="part" id="gpart" hidden></div>
+    <div class="cols">
+      <div><h3>Water temperature through the day</h3><div id="gchart" class="chart"></div></div>
+      <div><h3>If the sun doesn’t come out</h3>
+        <ol class="plain">
+          <li><strong>The pump stops.</strong> Its controller sees that the collector is cooler than the tank. This, and a non-return valve, keep the roof from cooling your hot water.</li>
+          <li><strong>The tank coasts.</strong> Insulation holds the heat, so you usually still have warm water that evening. Each shower brings in cold water and the tank cools.</li>
+          <li><strong>The element takes over.</strong> It heats the water like a normal geyser, using about 3 kW. That power comes from the grid, unless your solar system has some to spare.</li>
+          <li><strong>With no sun and no power, the water goes cold.</strong> Expect this after about a day of normal use.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="compare">
+      <div><h3>Keep it at 60 °C</h3><p>Legionella bacteria grow in lukewarm water and die quickly at 60 °C. Let the tank reach 60 °C regularly, even if you save power on other days, and fit a tempering valve so taps don’t scald.</p></div>
+      <div><h3>Watch for frost</h3><p>In places like Johannesburg and Bloemfontein, water in the collector can freeze and burst it. Choose an indirect system, which circulates antifreeze through the roof.</p></div>
+      <div><h3>Solar geyser or more panels?</h3><p>A collector turns more of the light into heat than a panel of the same size. Panels can also heat water, through an ordinary geyser on a midday timer, and power other things when the tank is hot.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <h2>Before you buy or install</h2>
+    <ul class="rules">
+      <li><strong>Use a registered electrician.</strong> You need an electrical Certificate of Compliance (CoC). Insurers can ask for it after a claim.</li>
+      <li><strong>Register the system.</strong> Your municipality or Eskom must approve home generation (SSEG) that connects to the grid, even if you never export.</li>
+      <li><strong>Check the inverter is approved.</strong> It must comply with NRS 097-2-1, which makes it disconnect when the grid fails, so it can’t electrocute people repairing the line.</li>
+      <li><strong>Never open live DC connectors.</strong> Panels stay live whenever there is light, and the inverter’s switch doesn’t change that.</li>
+      <li><strong>Protect both sides.</strong> Ask for surge protection on DC and AC, a DC isolator, string fuses where needed, a battery fuse or breaker, and proper earthing.</li>
+      <li><strong>Give equipment shade and air.</strong> Inverters lose power when hot. Mount batteries on a solid wall away from bedrooms, escape routes and direct sun.</li>
+      <li><strong>Confirm the roof can take it.</strong> Panels weigh 22 to 34 kg each, plus wind load. A geyser tank on the roof is far heavier.</li>
+    </ul>
+    <details class="notes"><summary>Where the numbers come from</summary><div id="notes"></div></details>
+  </div>
+</section>
+</main>
+<footer><p>An independent learning tool, not linked to Sunsynk or Canadian Solar. Use it to understand and compare, then have a qualified installer design your system.</p><p><button type="button" id="resetall">Reset everything</button> <a href="https://github.com/Emmanuel-Esplin/home-solar-guide">Source on GitHub</a></p></footer>
+<noscript>This page needs JavaScript for the simulator.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
